@@ -1,0 +1,1 @@
+# Testes para o Assistente de Análise de Crédito

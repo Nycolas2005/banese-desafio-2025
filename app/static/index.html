@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assistente de Análise de Crédito</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: white;
+            min-height: 100vh;
+            padding: 20px;
+            margin: 0;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0;
+        }
+        
+        .header {
+            padding: 20px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .header h1 {
+            font-size: 1.5em;
+            margin: 0;
+            font-weight: normal;
+        }
+        
+        .header p {
+            display: none;
+        }
+        
+        .main-content {
+            padding: 20px;
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 14px;
+            color: #999;
+        }
+        
+        .tab.active {
+            color: #000;
+            border-bottom: 1px solid #000;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: normal;
+            color: #000;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #999;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .btn {
+            background: #000;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .btn:hover {
+            background: #333;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .result-card {
+            background: #fafafa;
+            padding: 15px;
+            margin-top: 15px;
+            border: 1px solid #eee;
+        }
+        
+        .result-card h3 {
+            color: #000;
+            margin-bottom: 15px;
+            font-weight: normal;
+        }
+        
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .metric:last-child {
+            border-bottom: none;
+        }
+        
+        .metric-label {
+            font-weight: normal;
+            color: #000;
+        }
+        
+        .metric-value {
+            color: #000;
+        }
+        
+        .decision {
+            text-align: center;
+            padding: 20px;
+            margin: 20px 0;
+            font-size: 1.1em;
+            font-weight: normal;
+        }
+        
+        .decision.approved {
+            background: #f8f8f8;
+            color: #000;
+            border: 1px solid #ddd;
+        }
+        
+        .decision.rejected {
+            background: #f8f8f8;
+            color: #000;
+            border: 1px solid #ddd;
+        }
+        
+        .decision.review {
+            background: #f8f8f8;
+            color: #000;
+            border: 1px solid #ddd;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 2px solid #f0f0f0;
+            border-top: 2px solid #000;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #f8f8f8;
+            color: #000;
+            padding: 15px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+        }
+        
+        .review-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        
+        .review-table th,
+        .review-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .review-table th {
+            background-color: #fafafa;
+            font-weight: normal;
+            color: #000;
+        }
+        
+        .review-table tr:hover {
+            background-color: #f8f8f8;
+        }
+        
+        .status-approved {
+            background-color: #f8f8f8;
+            color: #000;
+        }
+        
+        .status-rejected {
+            background-color: #f8f8f8;
+            color: #000;
+        }
+        
+        .status-pending {
+            background-color: #f8f8f8;
+            color: #000;
+        }
+        
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .checkbox-cell {
+            text-align: center;
+            width: 50px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .btn-approve {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .btn-reject {
+            background-color: #dc3545;
+            color: white;
+        }
+        
+        .btn-approve:hover {
+            background-color: #218838;
+        }
+        
+        .btn-reject:hover {
+            background-color: #c82333;
+        }
+        
+        /* Estilos para análise de PDF */
+        .confidence-meter {
+            margin: 15px 0;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        
+        .confidence-meter label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .confidence-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 5px;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #dc3545 0%, #ffc107 50%, #28a745 100%);
+            transition: width 0.3s ease;
+        }
+        
+        .analysis-content {
+            margin: 15px 0;
+        }
+        
+        .analysis-content pre {
+            font-size: 14px;
+            line-height: 1.5;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Assistente de Análise de Crédito</h1>
+            <p>Sistema Inteligente para Análise e Simulação de Crédito Empresarial</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('analysis')">Análise de Crédito</button>
+                <button class="tab" onclick="showTab('simulation')">Simulação de Cenários</button>
+                <button class="tab" onclick="showTab('upload')">Upload de Dados</button>
+                <button class="tab" onclick="showTab('import')">Importar JSON/XML/Excel</button>
+            </div>
+            
+            <!-- Análise de Crédito -->
+            <div id="analysis" class="tab-content active">
+                <h2>Análise de Crédito Empresarial</h2>
+                <form id="analysisForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="empresa">Nome da Empresa</label>
+                            <input type="text" id="empresa" name="empresa" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="setor">Setor</label>
+                            <select id="setor" name="setor" required>
+                                <option value="">Selecione o setor</option>
+                                <option value="Tecnologia">Tecnologia</option>
+                                <option value="Varejo">Varejo</option>
+                                <option value="Manufatura">Manufatura</option>
+                                <option value="Serviços">Serviços</option>
+                                <option value="Construção">Construção</option>
+                                <option value="Agronegócio">Agronegócio</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="receita">Receita Anual (R$)</label>
+                            <input type="number" id="receita" name="receita" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="divida">Dívida Total (R$)</label>
+                            <input type="number" id="divida" name="divida" step="0.01" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="prazo_pagamento">Prazo de Pagamento (dias)</label>
+                            <input type="number" id="prazo_pagamento" name="prazo_pagamento" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="rating">Rating</label>
+                            <select id="rating" name="rating" required>
+                                <option value="">Selecione o rating</option>
+                                <option value="AAA">AAA</option>
+                                <option value="AA">AA</option>
+                                <option value="A">A</option>
+                                <option value="BBB">BBB</option>
+                                <option value="BB">BB</option>
+                                <option value="B">B</option>
+                                <option value="CCC">CCC</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn">Analisar Crédito</button>
+                </form>
+                
+                <!-- Análise de PDF -->
+                <div style="margin-top: 30px; padding: 20px; border: 2px dashed #ddd; border-radius: 8px;">
+                    <h3>Análise de Documento PDF</h3>
+                    <p>Faça upload de um documento PDF para análise automática de crédito</p>
+                    
+                    <form id="pdfAnalysisForm" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="pdfFile">Selecione um arquivo PDF</label>
+                            <input type="file" id="pdfFile" name="pdfFile" accept=".pdf" required>
+                        </div>
+                        
+                        <button type="submit" class="btn">Analisar PDF</button>
+                    </form>
+                    
+                    <div id="pdfAnalysisResult"></div>
+                </div>
+                
+                <!-- Análise de JSON/XML -->
+                <div style="margin-top: 30px; padding: 20px; border: 2px dashed #28a745; border-radius: 8px;">
+                    <h3>Análise de Documento JSON/XML/Excel</h3>
+                    <p>Faça upload de um arquivo JSON, XML ou Excel com dados de crédito para análise automática</p>
+                    
+                    <form id="documentAnalysisForm" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="documentFile">Selecione um arquivo JSON, XML ou Excel</label>
+                            <input type="file" id="documentFile" name="documentFile" accept=".json,.xml,.xlsx" required>
+                        </div>
+                        
+                        <button type="submit" class="btn">Analisar Documento</button>
+                    </form>
+                    
+                    <div id="documentAnalysisResult"></div>
+                </div>
+                
+                <div id="analysisResult"></div>
+            </div>
+            
+            <!-- Simulação de Cenários -->
+            <div id="simulation" class="tab-content">
+                <h2>Simulação de Cenários</h2>
+                <form id="simulationForm">
+                    <div class="form-group">
+                        <label for="sim_empresa">Nome da Empresa</label>
+                        <input type="text" id="sim_empresa" name="empresa" required>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="sim_receita">Receita Base (R$)</label>
+                            <input type="number" id="sim_receita" name="receita" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="sim_divida">Dívida Base (R$)</label>
+                            <input type="number" id="sim_divida" name="divida" step="0.01" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="receita_variation">Variação da Receita (%)</label>
+                            <input type="number" id="receita_variation" name="receita_variation" step="0.1" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="divida_variation">Variação da Dívida (%)</label>
+                            <input type="number" id="divida_variation" name="divida_variation" step="0.1" value="0">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn">Simular Cenário</button>
+                </form>
+                
+                <!-- Simulação com JSON/XML -->
+                <div style="margin-top: 30px; padding: 20px; border: 2px dashed #007bff; border-radius: 8px;">
+                    <h3>Simulação com Documento JSON/XML/Excel</h3>
+                <p>Faça upload de um arquivo JSON, XML ou Excel com dados de crédito para simulação automática de cenários</p>
+                
+                <form id="documentSimulationForm" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label for="simulationDocumentFile">Selecione um arquivo JSON, XML ou Excel</label>
+                        <input type="file" id="simulationDocumentFile" name="simulationDocumentFile" accept=".json,.xml,.xlsx" required>
+                        </div>
+                        
+                        <button type="submit" class="btn">Simular Cenários</button>
+                    </form>
+                    
+                    <div id="documentSimulationResult"></div>
+                </div>
+                
+                <div id="simulationResult"></div>
+            </div>
+            
+            <!-- Upload de Dados -->
+            <div id="upload" class="tab-content">
+                <h2>Upload de Dados</h2>
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label for="file">Selecione os arquivos (CSV, JSON, XML, Parquet) - Múltiplos arquivos permitidos</label>
+                        <input type="file" id="file" name="file" accept=".csv,.json,.xml,.parquet" multiple required>
+                    </div>
+                    
+                    <button type="submit" class="btn">Fazer Upload e Processar</button>
+                </form>
+                
+                <div id="uploadResult"></div>
+            </div>
+            
+            <!-- Importação JSON/XML -->
+            <div id="import" class="tab-content">
+                <h2>Importar e Revisar Dados JSON/XML/Excel</h2>
+                <div style="margin-bottom: 20px;">
+                    <div class="form-group">
+                        <label for="importFile">Selecione arquivo JSON, XML ou Excel</label>
+                        <input type="file" id="importFile" accept=".json,.xml,.xlsx" onchange="handleFileImport(event)">
+                </div>
+                
+                <!-- Área de resultados da importação -->
+                <div id="importResults" style="display: none;">
+                    <h3>Dados Importados</h3>
+                    <div id="importSummary"></div>
+                    
+                    <!-- Controles de revisão -->
+                    <div style="margin: 20px 0; display: flex; gap: 10px; align-items: center;">
+                        <button class="btn" onclick="aprovarTodos()">Aprovar Todos</button>
+                        <button class="btn" onclick="rejeitarTodos()">Rejeitar Todos</button>
+                        <select id="exportFormat" style="padding: 8px;">
+                            <option value="json">JSON</option>
+                            <option value="xml">XML</option>
+                        </select>
+                        <button class="btn" onclick="exportarDados()">Exportar Aprovados</button>
+                    </div>
+                    
+                    <!-- Tabela de revisão -->
+                    <div id="reviewTable"></div>
+                </div>
+                
+                <div id="importError" class="error" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/static/app.js"></script>
+</body>
+</html>
